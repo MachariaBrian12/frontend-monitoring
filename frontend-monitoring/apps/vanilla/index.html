@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frontend Monitoring Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    header { background: #1e293b; padding: 20px 40px; border-bottom: 1px solid #334155; }
+    header h1 { color: #f97316; font-size: 1.5rem; }
+    header p { color: #94a3b8; font-size: 0.9rem; margin-top: 4px; }
+    .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; }
+    .card h2 { font-size: 1rem; color: #94a3b8; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; }
+    .metric:last-child { border-bottom: none; }
+    .metric-label { color: #cbd5e1; font-size: 0.9rem; }
+    .metric-value { font-weight: bold; color: #f97316; font-size: 1rem; }
+    .good { color: #22c55e; }
+    .poor { color: #ef4444; }
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; }
+    .btn-primary { background: #f97316; color: white; }
+    .btn-primary:hover { background: #ea580c; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-success { background: #22c55e; color: white; }
+    .btn-success:hover { background: #16a34a; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .log-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; height: 200px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; }
+    .log-entry { padding: 4px 0; border-bottom: 1px solid #1e293b; }
+    .log-info { color: #60a5fa; }
+    .log-error { color: #f87171; }
+    .log-warn { color: #fbbf24; }
+    .status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+    .status-green { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .status-red { background: #ef4444; }
+    .links { margin-top: 6px; }
+    .links a { color: #f97316; text-decoration: none; margin-right: 16px; font-size: 0.85rem; }
+    .links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔥 Frontend Monitoring Dashboard</h1>
+    <p>Real-time errors, performance & user behavior → Loki + Grafana</p>
+    <div class="links">
+      <a href="http://localhost:3000" target="_blank">📊 Grafana</a>
+      <a href="http://localhost:9090" target="_blank">📈 Prometheus</a>
+      <a href="http://localhost:3101" target="_blank">📝 Loki</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+
+      <!-- Status Card -->
+      <div class="card">
+        <h2>📡 Monitor Status</h2>
+        <div class="metric">
+          <span class="metric-label"><span class="status status-green"></span>Loki Connection</span>
+          <span class="metric-value good" id="loki-status">Connecting...</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Session ID</span>
+          <span class="metric-value" id="session-id">-</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">App Name</span>
+          <span class="metric-value">vanilla-app</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Environment</span>
+          <span class="metric-value">development</span>
+        </div>
+      </div>
+
+      <!-- Performance Card -->
+      <div class="card">
+        <h2>⚡ Performance Metrics</h2>
+        <div class="metric">
+          <span class="metric-label">Page Load</span>
+          <span class="metric-value" id="page-load">-</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">TTFB</span>
+          <span class="metric-value" id="ttfb">-</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">LCP</span>
+          <span class="metric-value" id="lcp">-</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">CLS</span>
+          <span class="metric-value" id="cls">-</span>
+        </div>
+      </div>
+
+      <!-- User Behavior Card -->
+      <div class="card">
+        <h2>👤 User Behavior</h2>
+        <div class="metric">
+          <span class="metric-label">Page Views</span>
+          <span class="metric-value" id="page-views">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Clicks Tracked</span>
+          <span class="metric-value" id="clicks">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Errors Caught</span>
+          <span class="metric-value poor" id="errors">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">User ID</span>
+          <span class="metric-value" id="user-id">anonymous</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Actions Card -->
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>🎮 Simulate Events → Watch in Grafana</h2>
+      <div class="btn-group">
+        <button class="btn btn-primary" data-track="page-view" onclick="simulatePageView()">📄 Page View</button>
+        <button class="btn btn-success" data-track="custom-event" onclick="simulateEvent()">🎯 Custom Event</button>
+        <button class="btn btn-danger" data-track="trigger-error" onclick="triggerError()">💥 Trigger Error</button>
+        <button class="btn btn-primary" data-track="identify-user" onclick="identifyUser()">👤 Identify User</button>
+        <button class="btn btn-success" data-track="api-call" onclick="simulateApiCall()">🔌 API Call</button>
+        <button class="btn btn-danger" data-track="promise-error" onclick="triggerPromiseError()">⚠️ Promise Error</button>
+      </div>
+    </div>
+
+    <!-- Live Logs Card -->
+    <div class="card">
+      <h2>📋 Live Log Stream → Loki</h2>
+      <div class="log-box" id="log-box">
+        <div class="log-entry log-info">Waiting for monitor to initialize...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../sdk/monitor.js"></script>
+  <script>
+    let pageViews = 0, clicks = 0, errors = 0;
+    const logBox = document.getElementById('log-box');
+
+    function addLog(level, message) {
+      const entry = document.createElement('div');
+      entry.className = `log-entry log-${level}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] [${level.toUpperCase()}] ${message}`;
+      logBox.insertBefore(entry, logBox.firstChild);
+    }
+
+    // Init monitor
+    const monitor = new FrontendMonitor({
+      appName: 'vanilla-app',
+      environment: 'development',
+      lokiUrl: 'http://localhost:3101',
+      debug: true,
+    });
+
+    // Patch log to also show in UI
+    const origLog = monitor.log.bind(monitor);
+    monitor.log = function(level, message, data = {}) {
+      origLog(level, message, data);
+      addLog(level, `${message} ${Object.keys(data).length ? JSON.stringify(data) : ''}`);
+      if (level === 'error') {
+        errors++;
+        document.getElementById('errors').textContent = errors;
+      }
+    };
+
+    monitor.init();
+
+    // Update status
+    document.getElementById('session-id').textContent = monitor.sessionId;
+
+    // Check Loki connection
+    fetch('http://localhost:3101/ready')
+      .then(() => document.getElementById('loki-status').textContent = '✅ Connected')
+      .catch(() => document.getElementById('loki-status').textContent = '❌ Offline');
+
+    // Track clicks
+    document.addEventListener('click', () => {
+      clicks++;
+      document.getElementById('clicks').textContent = clicks;
+    });
+
+    // Performance metrics
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const nav = performance.getEntriesByType('navigation')[0];
+        if (nav) {
+          document.getElementById('page-load').textContent = Math.round(nav.loadEventEnd - nav.startTime) + 'ms';
+          document.getElementById('ttfb').textContent = Math.round(nav.responseStart - nav.requestStart) + 'ms';
+        }
+      }, 100);
+    });
+
+    new PerformanceObserver((list) => {
+      const lcp = list.getEntries().pop();
+      const val = Math.round(lcp.startTime);
+      const el = document.getElementById('lcp');
+      el.textContent = val + 'ms';
+      el.className = `metric-value ${val < 2500 ? 'good' : 'poor'}`;
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+
+    let cls = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (!e.hadRecentInput) cls += e.value;
+      const el = document.getElementById('cls');
+      el.textContent = cls.toFixed(3);
+      el.className = `metric-value ${cls < 0.1 ? 'good' : 'poor'}`;
+    }).observe({ type: 'layout-shift', buffered: true });
+
+    // Simulation functions
+    function simulatePageView() {
+      pageViews++;
+      document.getElementById('page-views').textContent = pageViews;
+      monitor.trackPageView(`/page-${pageViews}`);
+    }
+
+    function simulateEvent() {
+      monitor.trackEvent('purchase_completed', { amount: (Math.random() * 100).toFixed(2), currency: 'USD' });
+    }
+
+    function triggerError() {
+      try { null.toString(); } catch(e) {
+        monitor.log('error', 'Simulated JS Error', { message: e.message, stack: e.stack });
+      }
+    }
+
+    function identifyUser() {
+      const id = 'user-' + Math.floor(Math.random() * 1000);
+      monitor.setUser(id);
+      document.getElementById('user-id').textContent = id;
+    }
+
+    function simulateApiCall() {
+      const start = Date.now();
+      fetch('http://localhost:9090/api/v1/query?query=up')
+        .then(r => monitor.log('info', 'API Call Success', { duration: Date.now() - start + 'ms', status: r.status }))
+        .catch(() => monitor.log('error', 'API Call Failed', { duration: Date.now() - start + 'ms' }));
+    }
+
+    function triggerPromiseError() {
+      Promise.reject(new Error('Simulated unhandled promise rejection'));
+    }
+  </script>
+</body>
+</html>
